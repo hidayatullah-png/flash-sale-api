@@ -8,8 +8,6 @@ import (
 	"flash-sale-api/middleware"
 )
 
-// RegisterFlashSaleSlotRoutes mendaftarkan endpoint jadwal flash sale.
-// GET bebas diakses, sedangkan POST, PUT, DELETE butuh token JWT.
 func RegisterFlashSaleSlotRoutes(api fiber.Router, svc *service.FlashSaleSlotService, jwtManager *helper.JWTManager) {
 	slots := api.Group("/flash-sales")
 	slots.Get("/", svc.GetSlots)

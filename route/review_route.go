@@ -4,12 +4,14 @@ import (
 	"github.com/gofiber/fiber/v2"
 
 	"flash-sale-api/app/service"
+	"flash-sale-api/helper"
+	"flash-sale-api/middleware"
 )
 
-// RegisterReviewRoutes mendaftarkan endpoint ulasan (MongoDB).
-func RegisterReviewRoutes(api fiber.Router, svc *service.ReviewService) {
-	api.Post("/products/:id/reviews", svc.CreateReview)
-	api.Get("/products/:id/reviews", svc.GetReviews)
-	api.Get("/products/:id/reviews/summary", svc.GetRatingSummary)
-	api.Delete("/reviews/:reviewId", svc.DeleteReview)
+func RegisterReviewRoutes(api fiber.Router, svc *service.ReviewService, jwtManager *helper.JWTManager) {
+    reviews := api.Group("/reviews")
+    reviews.Get("/product/:id", svc.GetReviews)
+    reviews.Get("/product/:id/summary", svc.GetRatingSummary)
+    reviews.Post("/:id", middleware.RequireAuth(jwtManager), svc.CreateReview)
+    reviews.Delete("/:id", middleware.RequireAuth(jwtManager), svc.DeleteReview)
 }

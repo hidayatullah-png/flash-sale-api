@@ -43,6 +43,12 @@ func (s *AuthService) Register(c *fiber.Ctx) error {
 		return helper.Validation(errs)
 	}
 
+	if msg := checkPasswordStrength(req.Password); msg != "" {
+		return helper.Validation(map[string]string{
+			"password": msg,
+		})
+	}
+
 	hashed, err := helper.HashPassword(req.Password)
 	if err != nil {
 		return helper.Internal(errors.New("gagal memproses password"))
@@ -76,20 +82,13 @@ func (s *AuthService) Login(c *fiber.Ctx) error {
 		return helper.BadRequest("body harus berupa JSON yang valid")
 	}
 
-	if errs := helper.ValidateStruct(req); errs != nil {
-		return helper.Validation(errs)
-	}
+	req.Email = strings.TrimSpace(req.Email)
 
 	if errs := helper.ValidateStruct(req); errs != nil {
 		return helper.Validation(errs)
 	}
 
-	if msg := checkPasswordStrength(req.Password); msg != "" {
-		return helper.BadRequest(msg)
-	}
-
-	// Mencari user berdasarkan email sesuai LoginRequest
-	user, err := s.users.FindByEmail(ctx, strings.TrimSpace(req.Email))
+	user, err := s.users.FindByEmail(ctx, req.Email)
 	if err != nil {
 		helper.VerifyDummyPassword(req.Password)
 		return helper.Unauthorized("email atau password salah")
