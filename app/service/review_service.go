@@ -8,6 +8,7 @@ import (
 
 	"flash-sale-api/app/model"
 	"flash-sale-api/app/repository"
+	"flash-sale-api/helper"
 )
 
 // ReviewService berisi handler HTTP untuk modul Review.
@@ -35,6 +36,11 @@ func NewReviewService(reviewRepo *repository.ReviewRepository, productRepo *repo
 // @Failure      500   {object}  model.ErrorResponse
 // @Router       /products/{id}/reviews [post]
 func (s *ReviewService) CreateReview(c *fiber.Ctx) error {
+	authUser, ok := helper.CurrentUser(c)
+	if !ok || authUser.UserID <= 0 {
+		return errJSON(c, fiber.StatusUnauthorized, "belum terautentikasi")
+	}
+
 	productID, err := parseID(c)
 	if err != nil {
 		return errJSON(c, fiber.StatusBadRequest, err.Error())
@@ -45,16 +51,14 @@ func (s *ReviewService) CreateReview(c *fiber.Ctx) error {
 		return errJSON(c, fiber.StatusBadRequest, "body JSON tidak valid")
 	}
 	req.Comment = strings.TrimSpace(req.Comment)
+
 	switch {
-	case req.UserID <= 0:
-		return errJSON(c, fiber.StatusBadRequest, "user_id wajib diisi")
 	case req.Rating < 1 || req.Rating > 5:
 		return errJSON(c, fiber.StatusBadRequest, "rating harus antara 1 sampai 5")
 	case len(req.Comment) > 1000:
 		return errJSON(c, fiber.StatusBadRequest, "comment maksimal 1000 karakter")
 	}
 
-	// Cek produk di PostgreSQL sebelum menyimpan ulasan ke MongoDB.
 	if _, err := s.productRepo.FindByID(c.UserContext(), productID); err != nil {
 		if errors.Is(err, repository.ErrProductNotFound) {
 			return errJSON(c, fiber.StatusNotFound, err.Error())
@@ -64,7 +68,7 @@ func (s *ReviewService) CreateReview(c *fiber.Ctx) error {
 
 	review := &model.Review{
 		ProductID: productID,
-		UserID:    req.UserID,
+		UserID:    authUser.UserID,
 		Rating:    req.Rating,
 		Comment:   req.Comment,
 	}
@@ -87,7 +91,7 @@ func (s *ReviewService) CreateReview(c *fiber.Ctx) error {
 // @Failure      500    {object}  model.ErrorResponse
 // @Router       /products/{id}/reviews [get]
 func (s *ReviewService) GetReviews(c *fiber.Ctx) error {
-	productID, err := parseID(c)
+	productID, err := parseProductID(c)
 	if err != nil {
 		return errJSON(c, fiber.StatusBadRequest, err.Error())
 	}
@@ -118,7 +122,7 @@ func (s *ReviewService) GetReviews(c *fiber.Ctx) error {
 // @Failure      500  {object}  model.ErrorResponse
 // @Router       /products/{id}/reviews/summary [get]
 func (s *ReviewService) GetRatingSummary(c *fiber.Ctx) error {
-	productID, err := parseID(c)
+	productID, err := parseProductID(c)
 	if err != nil {
 		return errJSON(c, fiber.StatusBadRequest, err.Error())
 	}
@@ -142,7 +146,7 @@ func (s *ReviewService) GetRatingSummary(c *fiber.Ctx) error {
 // @Failure      500       {object}  model.ErrorResponse
 // @Router       /reviews/{reviewId} [delete]
 func (s *ReviewService) DeleteReview(c *fiber.Ctx) error {
-	err := s.reviewRepo.Delete(c.UserContext(), c.Params("reviewId"))
+	err := s.reviewRepo.Delete(c.UserContext(), c.Params("id"))
 	if err != nil {
 		switch {
 		case errors.Is(err, repository.ErrInvalidReviewID):
@@ -153,4 +157,12 @@ func (s *ReviewService) DeleteReview(c *fiber.Ctx) error {
 		return errJSON(c, fiber.StatusInternalServerError, "gagal menghapus ulasan")
 	}
 	return c.JSON(model.MessageResponse{Message: "ulasan berhasil dihapus"})
+}
+
+func parseProductID(c *fiber.Ctx) (int, error) {
+	id, err := strconv.Atoi(c.Params("product_id"))
+	if err != nil || id <= 0 {
+		return 0, errors.New("product_id tidak valid")
+	}
+	return id, nil
 }
