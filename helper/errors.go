@@ -6,16 +6,17 @@ import (
 )
 
 const (
-	CodeValidation       = "VALIDATION_ERROR"
-	CodeBadRequest       = "BAD_REQUEST"
-	CodeUnauthorized     = "UNAUTHORIZED"
-	CodeForbidden        = "FORBIDDEN"
-	CodeNotFound         = "NOT_FOUND"
-	CodeConflict         = "CONFLICT"
-	CodeUnsupportedMedia = "UNSUPPORTED_MEDIA_TYPE"
-	CodeNotAcceptable    = "NOT_ACCEPTABLE"
-	CodeTooManyRequests  = "TOO_MANY_REQUESTS"
-	CodeInternal         = "INTERNAL_ERROR"
+	CodeValidation         = "VALIDATION_ERROR"
+	CodeBadRequest         = "BAD_REQUEST"
+	CodeUnauthorized       = "UNAUTHORIZED"
+	CodeForbidden          = "FORBIDDEN"
+	CodeNotFound           = "NOT_FOUND"
+	CodeMethodNotAllowed   = "METHOD_NOT_ALLOWED"
+	CodeConflict           = "CONFLICT"
+	CodeUnsupportedMedia   = "UNSUPPORTED_MEDIA_TYPE"
+	CodeNotAcceptable      = "NOT_ACCEPTABLE"
+	CodeTooManyRequests    = "TOO_MANY_REQUESTS"
+	CodeInternal           = "INTERNAL_ERROR"
 	CodeServiceUnavailable = "SERVICE_UNAVAILABLE"
 )
 
@@ -57,7 +58,7 @@ func Conflict(message string) *AppError {
 }
 
 func Validation(fields map[string]string) *AppError {
-    // bug 1 : 422 bukan 400
+	// 422 Unprocessable Entity: JSON valid, tetapi isi field tidak lolos aturan bisnis.
 	return &AppError{
 		Status: fiber.StatusUnprocessableEntity, Code: CodeValidation,
 		Message: "validasi gagal", Fields: fields,
@@ -95,6 +96,31 @@ func Internal(cause error) *AppError {
 	}
 }
 
-func NewError(status int, code, message string) *AppError {
-	return &AppError{Status: status, Code: code, Message: message}
+// CodeForStatus menyelaraskan error bawaan Fiber (mis. 404 route tidak ada)
+// dengan kode error yang dipakai API ini.
+func CodeForStatus(status int) string {
+	switch status {
+	case fiber.StatusBadRequest:
+		return CodeBadRequest
+	case fiber.StatusUnauthorized:
+		return CodeUnauthorized
+	case fiber.StatusForbidden:
+		return CodeForbidden
+	case fiber.StatusNotFound:
+		return CodeNotFound
+	case fiber.StatusMethodNotAllowed:
+		return CodeMethodNotAllowed
+	case fiber.StatusConflict:
+		return CodeConflict
+	case fiber.StatusUnsupportedMediaType:
+		return CodeUnsupportedMedia
+	case fiber.StatusUnprocessableEntity:
+		return CodeValidation
+	case fiber.StatusTooManyRequests:
+		return CodeTooManyRequests
+	case fiber.StatusServiceUnavailable:
+		return CodeServiceUnavailable
+	default:
+		return CodeInternal
+	}
 }

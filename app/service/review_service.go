@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"strconv"
 	"strings"
 
 	"github.com/gofiber/fiber/v2"
@@ -31,10 +32,12 @@ func NewReviewService(reviewRepo *repository.ReviewRepository, productRepo *repo
 // @Param        id    path      int                  true  "ID produk"
 // @Param        body  body      model.ReviewRequest  true  "Data ulasan"
 // @Success      201   {object}  model.Review
-// @Failure      400   {object}  model.ErrorResponse
-// @Failure      404   {object}  model.ErrorResponse
-// @Failure      500   {object}  model.ErrorResponse
-// @Router       /products/{id}/reviews [post]
+// @Failure      400   {object}  model.APIErrorResponse
+// @Failure      401   {object}  model.APIErrorResponse
+// @Failure      404   {object}  model.APIErrorResponse
+// @Failure      500   {object}  model.APIErrorResponse
+// @Security     BearerAuth
+// @Router       /reviews/{id} [post]
 func (s *ReviewService) CreateReview(c *fiber.Ctx) error {
 	authUser, ok := helper.CurrentUser(c)
 	if !ok || authUser.UserID <= 0 {
@@ -87,9 +90,9 @@ func (s *ReviewService) CreateReview(c *fiber.Ctx) error {
 // @Param        page   query     int  false  "Halaman (default 1)"
 // @Param        limit  query     int  false  "Jumlah per halaman (default 10, maks 100)"
 // @Success      200    {array}   model.Review
-// @Failure      400    {object}  model.ErrorResponse
-// @Failure      500    {object}  model.ErrorResponse
-// @Router       /products/{id}/reviews [get]
+// @Failure      400    {object}  model.APIErrorResponse
+// @Failure      500    {object}  model.APIErrorResponse
+// @Router       /reviews/product/{id} [get]
 func (s *ReviewService) GetReviews(c *fiber.Ctx) error {
 	productID, err := parseProductID(c)
 	if err != nil {
@@ -118,9 +121,9 @@ func (s *ReviewService) GetReviews(c *fiber.Ctx) error {
 // @Produce      json
 // @Param        id   path      int  true  "ID produk"
 // @Success      200  {object}  model.RatingSummary
-// @Failure      400  {object}  model.ErrorResponse
-// @Failure      500  {object}  model.ErrorResponse
-// @Router       /products/{id}/reviews/summary [get]
+// @Failure      400  {object}  model.APIErrorResponse
+// @Failure      500  {object}  model.APIErrorResponse
+// @Router       /reviews/product/{id}/summary [get]
 func (s *ReviewService) GetRatingSummary(c *fiber.Ctx) error {
 	productID, err := parseProductID(c)
 	if err != nil {
@@ -139,12 +142,14 @@ func (s *ReviewService) GetRatingSummary(c *fiber.Ctx) error {
 // @Description  Menghapus satu ulasan dari MongoDB berdasarkan ObjectID.
 // @Tags         Reviews
 // @Produce      json
-// @Param        reviewId  path      string  true  "ObjectID ulasan"
+// @Param        id  path      string  true  "ObjectID ulasan"
 // @Success      200       {object}  model.MessageResponse
-// @Failure      400       {object}  model.ErrorResponse
-// @Failure      404       {object}  model.ErrorResponse
-// @Failure      500       {object}  model.ErrorResponse
-// @Router       /reviews/{reviewId} [delete]
+// @Failure      400       {object}  model.APIErrorResponse
+// @Failure      401       {object}  model.APIErrorResponse
+// @Failure      404       {object}  model.APIErrorResponse
+// @Failure      500       {object}  model.APIErrorResponse
+// @Security     BearerAuth
+// @Router       /reviews/{id} [delete]
 func (s *ReviewService) DeleteReview(c *fiber.Ctx) error {
 	err := s.reviewRepo.Delete(c.UserContext(), c.Params("id"))
 	if err != nil {

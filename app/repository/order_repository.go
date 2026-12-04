@@ -1,15 +1,23 @@
-
 package repository
 
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"time"
 
 	"flash-sale-api/app/model"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// Error bisnis checkout. Pesannya aman untuk ditampilkan ke client.
+var (
+	ErrFlashSaleNotStarted = errors.New("mohon maaf, sesi flash sale belum dimulai")
+	ErrFlashSaleEnded      = errors.New("mohon maaf, sesi flash sale sudah berakhir")
+	ErrFlashSaleSoldOut    = errors.New("mohon maaf, kuota slot flash sale sudah habis")
 )
 
 type OrderRepository struct {
@@ -50,16 +58,19 @@ func (r *OrderRepository) CheckoutFlashSale(ctx context.Context, userID, slotID,
 		&endTime,
 	)
 	if err != nil {
-		return 0, errors.New("slot flash sale tidak ditemukan")
+		if errors.Is(err, pgx.ErrNoRows) {
+			return 0, ErrSlotNotFound
+		}
+		return 0, fmt.Errorf("mengunci slot flash sale: %w", err)
 	}
 
 	// 3. Validasi batas waktu flash sale
 	now := time.Now()
 	if now.Before(startTime) {
-		return 0, errors.New("mohon maaf, sesi flash sale belum dimulai")
+		return 0, ErrFlashSaleNotStarted
 	}
 	if now.After(endTime) {
-		return 0, errors.New("mohon maaf, sesi flash sale sudah berakhir")
+		return 0, ErrFlashSaleEnded
 	}
 
 	// 4. Validasi kuota slot
@@ -68,7 +79,7 @@ func (r *OrderRepository) CheckoutFlashSale(ctx context.Context, userID, slotID,
 			"User %d gagal beli di slot %d, sisa kuota %d, minta %d",
 			userID, slotID, currentQuota, quantity,
 		)
-		return 0, errors.New("mohon maaf, kuota slot flash sale sudah habis")
+		return 0, ErrFlashSaleSoldOut
 	}
 
 	// 5. Kurangi kuota pada tabel flash_sale_slots

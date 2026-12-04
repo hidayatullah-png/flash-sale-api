@@ -12,7 +12,7 @@ import (
 )
 
 // FlashSaleSlotService berisi handler HTTP untuk jadwal (slot) flash sale.
-// Helper errJSON dan parseID dipakai bersama dari product_service.go.
+// Helper errJSON ada di response.go, sedangkan parseID dipakai bersama dari product_service.go.
 type FlashSaleSlotService struct {
 	repo *repository.FlashSaleSlotRepository
 }
@@ -48,9 +48,10 @@ func validateSlotSchedule(flashPrice float64, quota int, startTime, endTime time
 // @Produce      json
 // @Param        body  body      model.CreateFlashSaleSlotRequest  true  "Data slot flash sale"
 // @Success      201   {object}  model.FlashSaleSlot
-// @Failure      400   {object}  model.ErrorResponse
-// @Failure      404   {object}  model.ErrorResponse
-// @Failure      500   {object}  model.ErrorResponse
+// @Failure      400   {object}  model.APIErrorResponse
+// @Failure      401   {object}  model.APIErrorResponse
+// @Failure      404   {object}  model.APIErrorResponse
+// @Failure      500   {object}  model.APIErrorResponse
 // @Security     BearerAuth
 // @Router       /flash-sales [post]
 func (s *FlashSaleSlotService) CreateSlot(c *fiber.Ctx) error {
@@ -85,7 +86,7 @@ func (s *FlashSaleSlotService) CreateSlot(c *fiber.Ctx) error {
 // @Produce      json
 // @Param        active  query     bool  false  "true = hanya slot yang sedang aktif"
 // @Success      200     {array}   model.FlashSaleSlot
-// @Failure      500     {object}  model.ErrorResponse
+// @Failure      500     {object}  model.APIErrorResponse
 // @Router       /flash-sales [get]
 func (s *FlashSaleSlotService) GetSlots(c *fiber.Ctx) error {
 	activeOnly := c.Query("active") == "true"
@@ -106,9 +107,9 @@ func (s *FlashSaleSlotService) GetSlots(c *fiber.Ctx) error {
 // @Produce      json
 // @Param        id   path      int  true  "ID slot"
 // @Success      200  {object}  model.FlashSaleSlot
-// @Failure      400  {object}  model.ErrorResponse
-// @Failure      404  {object}  model.ErrorResponse
-// @Failure      500  {object}  model.ErrorResponse
+// @Failure      400  {object}  model.APIErrorResponse
+// @Failure      404  {object}  model.APIErrorResponse
+// @Failure      500  {object}  model.APIErrorResponse
 // @Router       /flash-sales/{id} [get]
 func (s *FlashSaleSlotService) GetSlot(c *fiber.Ctx) error {
 	id, err := parseID(c)
@@ -137,9 +138,10 @@ func (s *FlashSaleSlotService) GetSlot(c *fiber.Ctx) error {
 // @Param        id    path      int                               true  "ID slot"
 // @Param        body  body      model.UpdateFlashSaleSlotRequest  true  "Data slot baru"
 // @Success      200   {object}  model.FlashSaleSlot
-// @Failure      400   {object}  model.ErrorResponse
-// @Failure      404   {object}  model.ErrorResponse
-// @Failure      500   {object}  model.ErrorResponse
+// @Failure      400   {object}  model.APIErrorResponse
+// @Failure      401   {object}  model.APIErrorResponse
+// @Failure      404   {object}  model.APIErrorResponse
+// @Failure      500   {object}  model.APIErrorResponse
 // @Security     BearerAuth
 // @Router       /flash-sales/{id} [put]
 func (s *FlashSaleSlotService) UpdateSlot(c *fiber.Ctx) error {
@@ -175,10 +177,11 @@ func (s *FlashSaleSlotService) UpdateSlot(c *fiber.Ctx) error {
 // @Produce      json
 // @Param        id   path      int  true  "ID slot"
 // @Success      200  {object}  model.MessageResponse
-// @Failure      400  {object}  model.ErrorResponse
-// @Failure      404  {object}  model.ErrorResponse
-// @Failure      409  {object}  model.ErrorResponse
-// @Failure      500  {object}  model.ErrorResponse
+// @Failure      400  {object}  model.APIErrorResponse
+// @Failure      401  {object}  model.APIErrorResponse
+// @Failure      404  {object}  model.APIErrorResponse
+// @Failure      409  {object}  model.APIErrorResponse
+// @Failure      500  {object}  model.APIErrorResponse
 // @Security     BearerAuth
 // @Router       /flash-sales/{id} [delete]
 func (s *FlashSaleSlotService) DeleteSlot(c *fiber.Ctx) error {

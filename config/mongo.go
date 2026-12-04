@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"os"
+	"strings"
 	"time"
 
 	"go.mongodb.org/mongo-driver/mongo"
@@ -13,7 +14,7 @@ import (
 // ConnectMongo menyambung ke MongoDB (dipakai modul Review).
 // Env: MONGO_URL (wajib), MONGO_DB (opsional, default "flash_sale").
 func ConnectMongo() (*mongo.Client, *mongo.Database) {
-	uri := os.Getenv("MONGO_URL")
+	uri := strings.TrimSpace(os.Getenv("MONGO_URL"))
 	if uri == "" {
 		log.Fatal("MONGO_URL belum disetel di file .env")
 	}
@@ -29,7 +30,7 @@ func ConnectMongo() (*mongo.Client, *mongo.Database) {
 		log.Fatalf("MongoDB tidak merespons: %v", err)
 	}
 
-	dbName := os.Getenv("MONGO_DB")
+	dbName := strings.TrimSpace(os.Getenv("MONGO_DB"))
 	if dbName == "" {
 		dbName = "flash_sale"
 	}

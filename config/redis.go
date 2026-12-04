@@ -4,13 +4,14 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/redis/go-redis/v9"
 )
 
 func NewRedisClient(ctx context.Context) (*redis.Client, error) {
-	addr := os.Getenv("REDIS_ADDR")
+	addr := strings.TrimSpace(os.Getenv("REDIS_ADDR"))
 	if addr == "" {
 		addr = "localhost:6379"
 	}

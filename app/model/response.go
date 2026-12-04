@@ -22,6 +22,13 @@ type WebResponse struct {
 	Errors  map[string]string `json:"errors,omitempty"`
 }
 
+// CheckoutResponse adalah bentuk response sukses checkout.
+type CheckoutResponse struct {
+	Status  string `json:"status" example:"success"`
+	Message string `json:"message" example:"Berhasil mengamankan barang Flash Sale!"`
+	OrderID int    `json:"order_id" example:"1"`
+}
+
 type APIErrorResponse struct {
 	Success   bool              `json:"success"`
 	Code      string            `json:"code"`

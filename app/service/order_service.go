@@ -1,9 +1,11 @@
 package service
 
 import (
+	"errors"
 	"log"
 	"time"
 
+	"flash-sale-api/app/model"
 	"flash-sale-api/app/repository"
 	"flash-sale-api/app/worker"
 	"flash-sale-api/helper"
@@ -31,42 +33,54 @@ type CheckoutRequest struct {
 	Quantity int `json:"quantity"`
 }
 
-// Checkout adalah metode yang langsung dipanggil oleh Router Fiber
+// Checkout godoc
+// @Summary      Checkout flash sale
+// @Description  Membuat order dengan row-level lock. Kuota, jadwal, dan harga divalidasi di database.
+// @Tags         Orders
+// @Accept       json
+// @Produce      json
+// @Param        body  body      service.CheckoutRequest  true  "Slot dan jumlah pembelian"
+// @Success      200   {object}  model.CheckoutResponse
+// @Failure      400   {object}  model.APIErrorResponse
+// @Failure      401   {object}  model.APIErrorResponse
+// @Failure      404   {object}  model.APIErrorResponse
+// @Failure      409   {object}  model.APIErrorResponse
+// @Failure      500   {object}  model.APIErrorResponse
+// @Security     BearerAuth
+// @Router       /checkout [post]
 func (s *OrderService) Checkout(c *fiber.Ctx) error {
 	authUser, ok := helper.CurrentUser(c)
 	if !ok || authUser.UserID <= 0 {
-		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-			"status":  "error",
-			"message": "Token tidak valid atau belum terautentikasi",
-		})
+		return errJSON(c, fiber.StatusUnauthorized, "token tidak valid atau belum terautentikasi")
 	}
 
 	var req CheckoutRequest
 
 	// Parsing Body Request (JSON)
 	if err := c.BodyParser(&req); err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"status":  "error",
-			"message": "Format data tidak valid",
-		})
+		return errJSON(c, fiber.StatusBadRequest, "format data tidak valid")
 	}
 
 	// Validasi kuantitas dasar
 	if req.Quantity <= 0 {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"status":  "error",
-			"message": "Kuantitas pembelian minimal 1",
-		})
+		return errJSON(c, fiber.StatusBadRequest, "kuantitas pembelian minimal 1")
 	}
 
 	// melanjutkan ke Repository untuk eksekusi Row-Level Locking dengan UserID dari JWT
 	orderID, err := s.repo.CheckoutFlashSale(c.Context(), authUser.UserID, req.SlotID, req.Quantity)
 	if err != nil {
-		// Jika error karena stok habis, slot tidak aktif/tidak ada, atau aturan bisnis lain
-		return c.Status(fiber.StatusConflict).JSON(fiber.Map{
-			"status":  "error",
-			"message": err.Error(),
-		})
+		// Hanya error bisnis yang pesannya aman untuk dikirim ke client.
+		switch {
+		case errors.Is(err, repository.ErrSlotNotFound):
+			return errJSON(c, fiber.StatusNotFound, err.Error())
+		case errors.Is(err, repository.ErrFlashSaleNotStarted),
+			errors.Is(err, repository.ErrFlashSaleEnded),
+			errors.Is(err, repository.ErrFlashSaleSoldOut):
+			return errJSON(c, fiber.StatusConflict, err.Error())
+		default:
+			log.Printf("[OrderService] Checkout gagal: %v", err)
+			return errJSON(c, fiber.StatusInternalServerError, "gagal memproses checkout")
+		}
 	}
 
 	// Enqueue Background Task: Auto-Cancel Order jika belum dibayar dalam 15 menit
@@ -85,9 +99,9 @@ func (s *OrderService) Checkout(c *fiber.Ctx) error {
 	}
 
 	// mengembalikan Response Sukses beserta Order ID
-	return c.Status(fiber.StatusOK).JSON(fiber.Map{
-		"status":   "success",
-		"message":  "Berhasil mengamankan barang Flash Sale!",
-		"order_id": orderID,
+	return c.Status(fiber.StatusOK).JSON(model.CheckoutResponse{
+		Status:  "success",
+		Message: "Berhasil mengamankan barang Flash Sale!",
+		OrderID: orderID,
 	})
 }
