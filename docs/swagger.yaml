@@ -1,6 +1,33 @@
 basePath: /api/v1
 definitions:
-  flash-sale-api_app_model.CreateFlashSaleSlotRequest:
+  model.APIErrorResponse:
+    properties:
+      code:
+        type: string
+      fields:
+        additionalProperties:
+          type: string
+        type: object
+      message:
+        type: string
+      request_id:
+        type: string
+      success:
+        type: boolean
+    type: object
+  model.CheckoutResponse:
+    properties:
+      message:
+        example: Berhasil mengamankan barang Flash Sale!
+        type: string
+      order_id:
+        example: 1
+        type: integer
+      status:
+        example: success
+        type: string
+    type: object
+  model.CreateFlashSaleSlotRequest:
     properties:
       end_time:
         example: "2026-11-25T21:00:00+07:00"
@@ -18,7 +45,7 @@ definitions:
         example: "2026-11-25T19:00:00+07:00"
         type: string
     type: object
-  flash-sale-api_app_model.FlashSaleSlot:
+  model.FlashSaleSlot:
     properties:
       created_at:
         type: string
@@ -55,32 +82,33 @@ definitions:
         example: upcoming
         type: string
     type: object
-  flash-sale-api_app_model.UpdateFlashSaleSlotRequest:
+  model.LoginRequest:
     properties:
-      end_time:
-        example: "2026-11-25T21:00:00+07:00"
+      email:
         type: string
-      flash_price:
-        example: 299000
-        type: number
-      quota:
-        example: 50
-        type: integer
-      start_time:
-        example: "2026-11-25T19:00:00+07:00"
+      password:
         type: string
-    type: object
-  model.ErrorResponse:
-    properties:
-      error:
-        example: produk tidak ditemukan
+      username:
         type: string
+    required:
+    - password
     type: object
   model.MessageResponse:
     properties:
       message:
         example: berhasil dihapus
         type: string
+    type: object
+  model.Meta:
+    properties:
+      limit:
+        type: integer
+      page:
+        type: integer
+      total:
+        type: integer
+      total_pages:
+        type: integer
     type: object
   model.Product:
     properties:
@@ -133,6 +161,22 @@ definitions:
         example: 12
         type: integer
     type: object
+  model.RegisterRequest:
+    properties:
+      email:
+        type: string
+      password:
+        minLength: 8
+        type: string
+      username:
+        maxLength: 50
+        minLength: 3
+        type: string
+    required:
+    - email
+    - password
+    - username
+    type: object
   model.Review:
     properties:
       comment:
@@ -166,6 +210,67 @@ definitions:
         example: 7
         type: integer
     type: object
+  model.TokenResponse:
+    properties:
+      access_token:
+        type: string
+      expires_in:
+        type: integer
+      token_type:
+        type: string
+    type: object
+  model.UpdateFlashSaleSlotRequest:
+    properties:
+      end_time:
+        example: "2026-11-25T21:00:00+07:00"
+        type: string
+      flash_price:
+        example: 299000
+        type: number
+      quota:
+        example: 50
+        type: integer
+      start_time:
+        example: "2026-11-25T19:00:00+07:00"
+        type: string
+    type: object
+  model.User:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: integer
+      is_active:
+        type: boolean
+      role:
+        type: string
+      username:
+        type: string
+    type: object
+  model.WebResponse:
+    properties:
+      data: {}
+      errors:
+        additionalProperties:
+          type: string
+        type: object
+      message:
+        type: string
+      meta:
+        $ref: '#/definitions/model.Meta'
+      success:
+        type: boolean
+    type: object
+  service.CheckoutRequest:
+    properties:
+      quantity:
+        type: integer
+      slot_id:
+        description: ID dari flash_sale_slots
+        type: integer
+    type: object
 host: localhost:3000
 info:
   contact: {}
@@ -173,6 +278,186 @@ info:
   title: Flash Sale API
   version: "1.0"
 paths:
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Menukar email dan password dengan access token JWT.
+      parameters:
+      - description: Kredensial login
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.TokenResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
+      summary: Login
+      tags:
+      - Auth
+  /auth/me:
+    get:
+      description: Mengambil data user berdasarkan token JWT.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.User'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Profil user yang sedang login
+      tags:
+      - Auth
+  /auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Membuat akun user. Role selalu "user". Password minimal 8 karakter
+        dan harus mengandung huruf serta angka.
+      parameters:
+      - description: Data pendaftaran
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.User'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
+      summary: Daftar akun baru
+      tags:
+      - Auth
+  /checkout:
+    post:
+      consumes:
+      - application/json
+      description: Membuat order dengan row-level lock. Kuota, jadwal, dan harga divalidasi
+        di database.
+      parameters:
+      - description: Slot dan jumlah pembelian
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/service.CheckoutRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.CheckoutResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Checkout flash sale
+      tags:
+      - Orders
   /flash-sales:
     get:
       description: Mengambil daftar slot flash sale beserta status (upcoming, active,
@@ -190,12 +475,12 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/flash-sale-api_app_model.FlashSaleSlot'
+              $ref: '#/definitions/model.FlashSaleSlot'
             type: array
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
       summary: Daftar slot flash sale
       tags:
       - Flash Sale
@@ -211,26 +496,30 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/flash-sale-api_app_model.CreateFlashSaleSlotRequest'
+          $ref: '#/definitions/model.CreateFlashSaleSlotRequest'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/flash-sale-api_app_model.FlashSaleSlot'
+            $ref: '#/definitions/model.FlashSaleSlot'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
       security:
       - BearerAuth: []
       summary: Buat slot flash sale
@@ -255,19 +544,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
       security:
       - BearerAuth: []
       summary: Hapus slot flash sale
@@ -287,19 +580,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/flash-sale-api_app_model.FlashSaleSlot'
+            $ref: '#/definitions/model.FlashSaleSlot'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
       summary: Detail slot flash sale
       tags:
       - Flash Sale
@@ -319,26 +612,30 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/flash-sale-api_app_model.UpdateFlashSaleSlotRequest'
+          $ref: '#/definitions/model.UpdateFlashSaleSlotRequest'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/flash-sale-api_app_model.FlashSaleSlot'
+            $ref: '#/definitions/model.FlashSaleSlot'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
       security:
       - BearerAuth: []
       summary: Edit slot flash sale
@@ -368,7 +665,7 @@ paths:
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
       summary: Daftar produk flash sale
       tags:
       - Products
@@ -394,11 +691,17 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
+      security:
+      - BearerAuth: []
       summary: Tambah produk flash sale
       tags:
       - Products
@@ -422,19 +725,25 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
+      security:
+      - BearerAuth: []
       summary: Hapus produk
       tags:
       - Products
@@ -456,15 +765,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
       summary: Detail produk
       tags:
       - Products
@@ -494,53 +803,59 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
+      security:
+      - BearerAuth: []
       summary: Edit produk
       tags:
       - Products
-  /products/{id}/reviews:
-    get:
-      description: Mengambil ulasan satu produk dari MongoDB, terbaru lebih dulu.
+  /reviews/{id}:
+    delete:
+      description: Menghapus satu ulasan dari MongoDB berdasarkan ObjectID.
       parameters:
-      - description: ID produk
+      - description: ObjectID ulasan
         in: path
         name: id
         required: true
-        type: integer
-      - description: Halaman (default 1)
-        in: query
-        name: page
-        type: integer
-      - description: Jumlah per halaman (default 10, maks 100)
-        in: query
-        name: limit
-        type: integer
+        type: string
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            items:
-              $ref: '#/definitions/model.Review'
-            type: array
+            $ref: '#/definitions/model.MessageResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
-      summary: Daftar ulasan produk
+            $ref: '#/definitions/model.APIErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Hapus ulasan
       tags:
       - Reviews
     post:
@@ -570,19 +885,62 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
+      security:
+      - BearerAuth: []
       summary: Tambah ulasan produk
       tags:
       - Reviews
-  /products/{id}/reviews/summary:
+  /reviews/product/{id}:
+    get:
+      description: Mengambil ulasan satu produk dari MongoDB, terbaru lebih dulu.
+      parameters:
+      - description: ID produk
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Halaman (default 1)
+        in: query
+        name: page
+        type: integer
+      - description: Jumlah per halaman (default 10, maks 100)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.Review'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/model.APIErrorResponse'
+      summary: Daftar ulasan produk
+      tags:
+      - Reviews
+  /reviews/product/{id}/summary:
     get:
       description: Rata-rata rating dan jumlah ulasan, dihitung dengan aggregation
         pipeline MongoDB.
@@ -602,43 +960,12 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/model.ErrorResponse'
+            $ref: '#/definitions/model.APIErrorResponse'
       summary: Ringkasan rating produk
-      tags:
-      - Reviews
-  /reviews/{reviewId}:
-    delete:
-      description: Menghapus satu ulasan dari MongoDB berdasarkan ObjectID.
-      parameters:
-      - description: ObjectID ulasan
-        in: path
-        name: reviewId
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/model.MessageResponse'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/model.ErrorResponse'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/model.ErrorResponse'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/model.ErrorResponse'
-      summary: Hapus ulasan
       tags:
       - Reviews
 securityDefinitions:

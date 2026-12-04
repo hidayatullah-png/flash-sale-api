@@ -21,10 +21,6 @@ func NewProductService(repo *repository.ProductRepository) *ProductService {
 	return &ProductService{repo: repo}
 }
 
-func errJSON(c *fiber.Ctx, status int, msg string) error {
-	return c.Status(status).JSON(model.ErrorResponse{Error: msg})
-}
-
 func validateProduct(req *model.ProductRequest) string {
 	req.Name = strings.TrimSpace(req.Name)
 	switch {
@@ -56,8 +52,10 @@ func parseID(c *fiber.Ctx) (int, error) {
 // @Produce      json
 // @Param        body  body      model.ProductRequest  true  "Data produk"
 // @Success      201   {object}  model.Product
-// @Failure      400   {object}  model.ErrorResponse
-// @Failure      500   {object}  model.ErrorResponse
+// @Failure      400   {object}  model.APIErrorResponse
+// @Failure      401   {object}  model.APIErrorResponse
+// @Failure      500   {object}  model.APIErrorResponse
+// @Security     BearerAuth
 // @Router       /products [post]
 func (s *ProductService) CreateProduct(c *fiber.Ctx) error {
 	var req model.ProductRequest
@@ -84,7 +82,7 @@ func (s *ProductService) CreateProduct(c *fiber.Ctx) error {
 // @Param        page   query     int  false  "Halaman (default 1)"
 // @Param        limit  query     int  false  "Jumlah per halaman (default 10, maks 100)"
 // @Success      200    {array}   model.Product
-// @Failure      500    {object}  model.ErrorResponse
+// @Failure      500    {object}  model.APIErrorResponse
 // @Router       /products [get]
 func (s *ProductService) GetProducts(c *fiber.Ctx) error {
 	page := c.QueryInt("page", 1)
@@ -110,9 +108,9 @@ func (s *ProductService) GetProducts(c *fiber.Ctx) error {
 // @Produce      json
 // @Param        id   path      int  true  "ID produk"
 // @Success      200  {object}  model.Product
-// @Failure      400  {object}  model.ErrorResponse
-// @Failure      404  {object}  model.ErrorResponse
-// @Failure      500  {object}  model.ErrorResponse
+// @Failure      400  {object}  model.APIErrorResponse
+// @Failure      404  {object}  model.APIErrorResponse
+// @Failure      500  {object}  model.APIErrorResponse
 // @Router       /products/{id} [get]
 func (s *ProductService) GetProduct(c *fiber.Ctx) error {
 	id, err := parseID(c)
@@ -139,9 +137,11 @@ func (s *ProductService) GetProduct(c *fiber.Ctx) error {
 // @Param        id    path      int                   true  "ID produk"
 // @Param        body  body      model.ProductRequest  true  "Data produk baru"
 // @Success      200   {object}  model.Product
-// @Failure      400   {object}  model.ErrorResponse
-// @Failure      404   {object}  model.ErrorResponse
-// @Failure      500   {object}  model.ErrorResponse
+// @Failure      400   {object}  model.APIErrorResponse
+// @Failure      401   {object}  model.APIErrorResponse
+// @Failure      404   {object}  model.APIErrorResponse
+// @Failure      500   {object}  model.APIErrorResponse
+// @Security     BearerAuth
 // @Router       /products/{id} [put]
 func (s *ProductService) UpdateProduct(c *fiber.Ctx) error {
 	id, err := parseID(c)
@@ -174,10 +174,12 @@ func (s *ProductService) UpdateProduct(c *fiber.Ctx) error {
 // @Produce      json
 // @Param        id   path      int  true  "ID produk"
 // @Success      200  {object}  model.MessageResponse
-// @Failure      400  {object}  model.ErrorResponse
-// @Failure      404  {object}  model.ErrorResponse
-// @Failure      409  {object}  model.ErrorResponse
-// @Failure      500  {object}  model.ErrorResponse
+// @Failure      400  {object}  model.APIErrorResponse
+// @Failure      401  {object}  model.APIErrorResponse
+// @Failure      404  {object}  model.APIErrorResponse
+// @Failure      409  {object}  model.APIErrorResponse
+// @Failure      500  {object}  model.APIErrorResponse
+// @Security     BearerAuth
 // @Router       /products/{id} [delete]
 func (s *ProductService) DeleteProduct(c *fiber.Ctx) error {
 	id, err := parseID(c)

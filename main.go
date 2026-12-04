@@ -3,13 +3,14 @@ package main
 import (
 	"context"
 	"log"
+	"log/slog"
 	"os"
+	"strings"
 	"time"
 
 	_ "flash-sale-api/docs"
 
 	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/logger"
 	"github.com/joho/godotenv"
 
 	"flash-sale-api/app/repository"
@@ -17,6 +18,7 @@ import (
 	"flash-sale-api/app/worker"
 	"flash-sale-api/config"
 	"flash-sale-api/helper"
+	"flash-sale-api/middleware"
 	"flash-sale-api/route"
 )
 
@@ -36,6 +38,10 @@ func main() {
 		log.Println("Peringatan: File .env tidak ditemukan, menggunakan environment system")
 	}
 
+	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
+		Level: slog.LevelInfo,
+	}))
+
 	// Inisialisasi Redis
 	redisClient, err := config.NewRedisClient(context.Background())
 	if err != nil {
@@ -51,7 +57,7 @@ func main() {
 
 	log.Println("Asynq Producer berhasil diinisialisasi!")
 
-	// 2. Inisiasi Koneksi Database (GABUNGAN SUKMA & CIA)
+	// 2. Inisiasi Koneksi Database
 	dbPool := config.ConnectPostgres()
 	defer dbPool.Close()
 
@@ -61,14 +67,17 @@ func main() {
 
 	// 3. Inisiasi Fiber
 	app := fiber.New(fiber.Config{
-		AppName: "Flash Sale API v1.0",
+		AppName:      "Flash Sale API v1.0",
+		ErrorHandler: middleware.ErrorHandler(logger),
 	})
-	app.Use(logger.New())
+
+	// Middleware global: request id, recover, helmet, CORS, dan request logger.
+	middleware.Register(app, logger, os.Getenv("ALLOWED_ORIGINS"))
 
 	// 4. Setup JWT Manager (PUNYA FAZA)
-	jwtSecret := os.Getenv("JWT_SECRET")
+	jwtSecret := strings.TrimSpace(os.Getenv("JWT_SECRET"))
 	if jwtSecret == "" {
-		jwtSecret = "rahasia-flash-sale-super-aman-123"
+		log.Fatal("JWT_SECRET belum disetel di file .env")
 	}
 	jwtManager := helper.NewJWTManager(jwtSecret, "flash-sale-api", 24*time.Hour)
 

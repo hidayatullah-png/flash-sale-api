@@ -15,7 +15,21 @@ import (
 var (
 	ErrNotFound  = errors.New("data tidak ditemukan")
 	ErrDuplicate = errors.New("data sudah ada")
+	ErrTimeout   = errors.New("operasi database melebihi batas waktu")
 )
+
+// mapUserError menerjemahkan error teknis dari pgx menjadi error domain
+// supaya service bisa memilih HTTP status yang tepat.
+func mapUserError(err error) error {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" { // unique_violation
+		return ErrDuplicate
+	}
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
+		return ErrTimeout
+	}
+	return err
+}
 
 type UserRepository interface {
 	Create(ctx context.Context, u model.User) (model.User, error)
@@ -41,11 +55,7 @@ func (r *userPostgresRepository) Create(ctx context.Context, u model.User) (mode
 	).Scan(&u.ID, &u.CreatedAt)
 
 	if err != nil {
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-			return model.User{}, ErrDuplicate
-		}
-		return model.User{}, fmt.Errorf("membuat user: %w", err)
+		return model.User{}, fmt.Errorf("membuat user: %w", mapUserError(err))
 	}
 
 	return u, nil
@@ -63,7 +73,7 @@ func (r *userPostgresRepository) FindByUsername(ctx context.Context, username st
 		if errors.Is(err, pgx.ErrNoRows) {
 			return model.User{}, ErrNotFound
 		}
-		return model.User{}, fmt.Errorf("mengambil user: %w", err)
+		return model.User{}, fmt.Errorf("mengambil user: %w", mapUserError(err))
 	}
 
 	return u, nil
@@ -81,7 +91,7 @@ func (r *userPostgresRepository) FindByEmail(ctx context.Context, email string) 
 		if errors.Is(err, pgx.ErrNoRows) {
 			return model.User{}, ErrNotFound
 		}
-		return model.User{}, fmt.Errorf("mengambil user via email: %w", err)
+		return model.User{}, fmt.Errorf("mengambil user via email: %w", mapUserError(err))
 	}
 
 	return u, nil
@@ -99,7 +109,7 @@ func (r *userPostgresRepository) FindByID(ctx context.Context, id int) (model.Us
 		if errors.Is(err, pgx.ErrNoRows) {
 			return model.User{}, ErrNotFound
 		}
-		return model.User{}, fmt.Errorf("mengambil user: %w", err)
+		return model.User{}, fmt.Errorf("mengambil user: %w", mapUserError(err))
 	}
 
 	return u, nil

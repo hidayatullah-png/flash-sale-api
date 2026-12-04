@@ -8,8 +8,12 @@ import (
 	"github.com/gofiber/fiber/v2"
 )
 
+// requestTimeout dipakai untuk operasi yang menyentuh database eksternal.
+// Jangan terlalu kecil: koneksi pertama ke Supabase pooler bisa makan beberapa detik.
+const requestTimeout = 15 * time.Second
+
 func RequestContext(c *fiber.Ctx) (context.Context, context.CancelFunc) {
-	return context.WithTimeout(c.UserContext(), 5*time.Second)
+	return context.WithTimeout(c.UserContext(), requestTimeout)
 }
 
 func ParamID(c *fiber.Ctx) (int, bool) {

@@ -2,12 +2,13 @@ package config
 
 import (
 	"os"
+	"strings"
 
 	"github.com/hibiken/asynq"
 )
 
 func NewAsynqRedisOpt() asynq.RedisClientOpt {
-	addr := os.Getenv("REDIS_ADDR")
+	addr := strings.TrimSpace(os.Getenv("REDIS_ADDR"))
 	if addr == "" {
 		addr = "localhost:6379"
 	}
